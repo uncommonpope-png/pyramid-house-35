@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>35 Cosmic Way – The Pyramid House</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0015;
+            min-height: 200vh; /* scroll to grow the pyramid */
+            font-family: 'Courier New', 'Segoe UI', monospace;
+            color: #f0e6ff;
+        }
+
+        /* The pyramid container – stays fixed at top, but grows with scroll */
+        .pyramid-stage {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            pointer-events: none; /* allow clicking through to notebook */
+            z-index: 1;
+        }
+
+        /* The pyramid shape – built with clip-path and transformed divs */
+        .pyramid {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 300px;
+            background: linear-gradient(135deg, #2a1a3a, #1a0a2a);
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+            transition: all 0.1s linear;
+            pointer-events: none;
+            box-shadow: 0 0 30px rgba(255, 102, 204, 0.3);
+        }
+
+        /* The suburban house base – sits at bottom of pyramid */
+        .suburb-base {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 280px;
+            height: 120px;
+            background: #8b7a6b;
+            border-top: 4px solid #c0a080;
+            box-shadow: 0 -10px 20px rgba(0,0,0,0.3);
+            pointer-events: none;
+            z-index: 2;
+        }
+        .suburb-base::before {
+            content: "🏠";
+            position: absolute;
+            top: -30px;
+            left: 20px;
+            font-size: 40px;
+            filter: drop-shadow(0 0 5px #ff66cc);
+        }
+        .suburb-base::after {
+            content: "35";
+            position: absolute;
+            bottom: 10px;
+            right: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            color: gold;
+            text-shadow: 0 0 5px purple;
+        }
+        .window {
+            position: absolute;
+            width: 40px;
+            height: 50px;
+            background: #ffcc88;
+            border-radius: 20px 20px 0 0;
+            top: 30px;
+            left: 30px;
+            box-shadow: inset 0 0 10px orange;
+        }
+        .window:nth-child(2) { left: 100px; }
+        .door {
+            position: absolute;
+            width: 50px;
+            height: 80px;
+            background: #5a3e2a;
+            bottom: 0;
+            left: 190px;
+            border-radius: 10px 10px 0 0;
+            border: 2px solid #c9a87b;
+        }
+
+        /* The pink-purple interior (background of the whole page underneath) */
+        .trippy-interior {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: radial-gradient(circle at 30% 40%, #ff44aa, #6600cc);
+            animation: breathe 8s infinite alternate;
+            pointer-events: none;
+        }
+        @keyframes breathe {
+            0% { opacity: 0.7; background-size: 100% 100%; filter: hue-rotate(0deg); }
+            100% { opacity: 1; background-size: 120% 120%; filter: hue-rotate(15deg); }
+        }
+
+        /* Floating particles */
+        .particle {
+            position: fixed;
+            background: #ff99ff;
+            border-radius: 50%;
+            filter: blur(2px);
+            pointer-events: none;
+            z-index: 1;
+            animation: float 20s infinite linear;
+        }
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Notebook – the interactive element, sits above the pyramid */
+        .notebook {
+            position: relative;
+            z-index: 10;
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(30, 0, 50, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 30px;
+            padding: 30px;
+            border: 2px solid #ff66cc;
+            box-shadow: 0 0 50px #ff44aa;
+            transition: all 0.3s;
+        }
+
+        .notebook h2 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #ffccff;
+            text-shadow: 0 0 10px magenta;
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            background: #1e0a2e;
+            border: 2px solid #ff66cc;
+            color: #f0c0ff;
+            font-size: 1.1rem;
+            padding: 15px;
+            border-radius: 20px;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        button {
+            background: #ff44aa;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 10px 20px;
+            margin: 10px 5px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 0 10px #ff66cc;
+        }
+        button:hover {
+            background: #ff88cc;
+            transform: scale(1.02);
+            box-shadow: 0 0 20px magenta;
+        }
+
+        .entries {
+            margin-top: 30px;
+            border-top: 2px dashed #ff88cc;
+            padding-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .entry {
+            background: rgba(0,0,0,0.5);
+            margin: 10px 0;
+            padding: 12px;
+            border-radius: 15px;
+            border-left: 5px solid #ff66cc;
+        }
+        .entry small {
+            color: #ffaaee;
+            display: block;
+            font-size: 0.7rem;
+        }
+        .entry p {
+            margin-top: 5px;
+            word-break: break-word;
+        }
+
+        /* scroll indicator – shows growing effect */
+        .scroll-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: black;
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-size: 12px;
+            z-index: 20;
+            font-family: monospace;
+            border: 1px solid magenta;
+        }
+
+        /* make sure content is scrollable and notebook accessible */
+        .content {
+            position: relative;
+            z-index: 10;
+            padding-top: 100vh; /* push notebook below the pyramid initially */
+            padding-bottom: 100px;
+        }
+
+        /* responsive */
+        @media (max-width: 700px) {
+            .notebook { margin: 20px; padding: 20px; }
+            .pyramid { width: 200px; height: 200px; }
+            .suburb-base { width: 190px; height: 90px; }
+            .window { width: 25px; height: 30px; left: 15px; }
+            .window:nth-child(2) { left: 60px; }
+            .door { width: 35px; height: 55px; left: 130px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="trippy-interior"></div>
+<div class="pyramid-stage">
+    <div class="pyramid" id="pyramid"></div>
+    <div class="suburb-base">
+        <div class="window"></div>
+        <div class="window"></div>
+        <div class="door"></div>
+    </div>
+</div>
+
+<div class="content">
+    <div class="notebook">
+        <h2>📓 THE NOTEBOOK AT 35</h2>
+        <textarea id="noteInput" placeholder="Write your confession, your dream, your tax..."></textarea>
+        <div>
+            <button id="saveBtn">💾 SAVE TO THE LEDGER</button>
+            <button id="clearBtn">🗑️ CLEAR CURRENT</button>
+            <button id="exportBtn">📤 EXPORT ALL</button>
+        </div>
+        <div class="entries" id="entriesList">
+            <div style="text-align:center; color:#ffaacc;">✨ Past whispers will appear here ✨</div>
+        </div>
+    </div>
+</div>
+
+<div class="scroll-status" id="scrollStatus">scroll to grow the pyramid</div>
+
+<script>
+    // ---------- PYRAMID GROWTH (scrolling makes it taller and more neon) ----------
+    const pyramid = document.getElementById('pyramid');
+    const scrollStatus = document.getElementById('scrollStatus');
+    
+    function updatePyramid() {
+        const scrollY = window.scrollY;
+        const maxScroll = document.body.scrollHeight - window.innerHeight;
+        let progress = Math.min(1, scrollY / (maxScroll || 1));
+        // growth: base height 300px up to 800px
+        const minHeight = 300;
+        const maxHeight = 800;
+        const newHeight = minHeight + (maxHeight - minHeight) * progress;
+        pyramid.style.height = newHeight + 'px';
+        pyramid.style.width = (200 + 100 * progress) + 'px';
+        // change colors: from brownish to neon pink/purple
+        const colorStart = [42, 26, 58];   // #2a1a3a
+        const colorEnd = [255, 102, 204];   // #ff66cc
+        const r = Math.floor(colorStart[0] + (colorEnd[0] - colorStart[0]) * progress);
+        const g = Math.floor(colorStart[1] + (colorEnd[1] - colorStart[1]) * progress);
+        const b = Math.floor(colorStart[2] + (colorEnd[2] - colorStart[2]) * progress);
+        pyramid.style.background = `linear-gradient(135deg, rgb(${r},${g},${b}), rgb(${r*0.7},${g*0.5},${b*1.2}))`;
+        pyramid.style.boxShadow = `0 0 ${30 + progress * 70}px rgba(255, 102, 204, 0.7)`;
+        
+        scrollStatus.innerText = `🏔️ pyramid grows ${Math.floor(progress*100)}% | address 35`;
+    }
+    
+    window.addEventListener('scroll', updatePyramid);
+    updatePyramid();
+    
+    // ---------- FLOATING TRIPPY PARTICLES (PINK & PURPLE) ----------
+    function createParticle() {
+        const particle = document.createElement('div');
+        particle.classList.add('particle');
+        const size = Math.random() * 15 + 3;
+        particle.style.width = size + 'px';
+        particle.style.height = size + 'px';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDuration = Math.random() * 15 + 8 + 's';
+        particle.style.animationDelay = Math.random() * 10 + 's';
+        particle.style.backgroundColor = `hsl(${Math.random() * 60 + 280}, 100%, 70%)`; // pink-purple range
+        document.body.appendChild(particle);
+        setTimeout(() => { if(particle && particle.remove) particle.remove(); }, 20000);
+    }
+    setInterval(createParticle, 800);
+    for(let i=0;i<20;i++) setTimeout(createParticle, i*200);
+    
+    // ---------- NOTEBOOK LOGIC (localStorage) ----------
+    const STORAGE_KEY = "pyramid_house_notebook";
+    let notes = [];
+    
+    function loadNotesFromStorage() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if(stored) {
+            try {
+                notes = JSON.parse(stored);
+            } catch(e) { notes = []; }
+        }
+        if(!notes.length) {
+            // seed with a welcome message
+            notes.push({ id: Date.now(), timestamp: new Date().toISOString(), text: "Welcome to 35. Write your first whisper." });
+            saveNotesToStorage();
+        }
+        renderEntries();
+    }
+    
+    function saveNotesToStorage() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+    }
+    
+    function addNote(text) {
+        if(!text.trim()) return false;
+        notes.unshift({
+            id: Date.now(),
+            timestamp: new Date().toISOString(),
+            text: text.trim()
+        });
+        saveNotesToStorage();
+        renderEntries();
+        return true;
+    }
+    
+    function deleteAllNotes() {
+        notes = [];
+        saveNotesToStorage();
+        renderEntries();
+    }
+    
+    function exportNotes() {
+        const dataStr = JSON.stringify(notes, null, 2);
+        const blob = new Blob([dataStr], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `cosmic_notebook_35_${new Date().toISOString().slice(0,19)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+    
+    function renderEntries() {
+        const container = document.getElementById('entriesList');
+        if(!notes.length) {
+            container.innerHTML = '<div style="text-align:center; color:#ffaacc;">✨ No whispers yet. Write something. ✨</div>';
+            return;
+        }
+        let html = '';
+        notes.forEach(note => {
+            const date = new Date(note.timestamp).toLocaleString();
+            html += `
+                <div class="entry">
+                    <small>📅 ${date}</small>
+                    <p>${escapeHtml(note.text)}</p>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+    
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // event listeners
+    document.getElementById('saveBtn').addEventListener('click', () => {
+        const textarea = document.getElementById('noteInput');
+        const text = textarea.value;
+        if(addNote(text)) {
+            textarea.value = '';
+            // trippy flash effect
+            const notebookDiv = document.querySelector('.notebook');
+            notebookDiv.style.transform = 'scale(0.99)';
+            setTimeout(() => { notebookDiv.style.transform = ''; }, 150);
+        } else {
+            alert("Write something first, pilgrim.");
+        }
+    });
+    
+    document.getElementById('clearBtn').addEventListener('click', () => {
+        document.getElementById('noteInput').value = '';
+    });
+    
+    document.getElementById('exportBtn').addEventListener('click', () => {
+        exportNotes();
+    });
+    
+    // optional: add a secret key combo to clear all notes (ctrl+shift+delete)
+    window.addEventListener('keydown', (e) => {
+        if(e.ctrlKey && e.shiftKey && e.key === 'Delete') {
+            if(confirm("Delete all saved notes? This cannot be undone.")) {
+                deleteAllNotes();
+            }
+        }
+    });
+    
+    loadNotesFromStorage();
+    
+    // make the notebook feel trippy with mouse move
+    document.querySelector('.notebook').addEventListener('mousemove', (e) => {
+        const x = e.clientX / window.innerWidth;
+        const y = e.clientY / window.innerHeight;
+        document.querySelector('.notebook').style.boxShadow = `0 0 ${20 + x*40}px rgba(255, 68, 170, ${0.5+y*0.5})`;
+    });
+</script>
+</body>
+</html>
